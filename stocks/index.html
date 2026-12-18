@@ -621,7 +621,7 @@
     <section class="chart-card">
       <div class="card-head">
         <h2 class="chart-section-title">TVL</h2>
-        <div class="xport" data-png="tvlPng" data-csv="tvlCsv" data-csv-label="Datapoints as CSV"></div>
+        <div class="xport" data-png="tvlPng" data-csv="tvlCsv" data-csv-label="By stock as CSV"></div>
       </div>
       <div class="chart-toolbar" id="tvlToolbar">
         <div class="filters">
@@ -1267,22 +1267,29 @@
     // stock, every stock in its own colour (fusion-select.js tokenColor) with
     // its mark inside its part where it fits (ui-chart.js markBars), as on
     // Aave V4's By market; a key above names them.
-    function renderTvlBars() {
-      const usd = S.tvlUnit === 'usd';
-      const unitLabel = usd ? 'USD' : (S.tvlUnit === 'units' ? 'units' : S.tvlUnit);
+    // The bars' numbers: each stock's TVL and units a bucket, its vaults
+    // added up (ticker → Map(ts → { tvl, units })), and every bucket's ts.
+    // The CSV reads the same, so it rebuilds each bar exactly.
+    function tvlByToken(sel, range) {
       const byTok = new Map();
-      vaultsFor(S.tvlVault).forEach(v => {
+      vaultsFor(sel).forEach(v => {
         const t = tickerLabel(v.token);
         const m = byTok.get(t) || new Map();
-        tvlSeries(v.address, S.tvlRange).forEach(p => {
+        tvlSeries(v.address, range).forEach(p => {
           const cur = m.get(p.ts) || { tvl: 0, units: 0 };
           cur.tvl += p.tvl || 0; cur.units += p.units || 0;
           m.set(p.ts, cur);
         });
         byTok.set(t, m);
       });
-      const val = (o) => (o ? (usd ? o.tvl : o.units) : 0);
       const allTs = [...new Set([...byTok.values()].flatMap(m => [...m.keys()]))].sort((a, b) => a - b);
+      return { byTok, allTs };
+    }
+    function renderTvlBars() {
+      const usd = S.tvlUnit === 'usd';
+      const unitLabel = usd ? 'USD' : (S.tvlUnit === 'units' ? 'units' : S.tvlUnit);
+      const { byTok, allTs } = tvlByToken(S.tvlVault, S.tvlRange);
+      const val = (o) => (o ? (usd ? o.tvl : o.units) : 0);
       const key = document.getElementById('tvlKey');
       const el = document.getElementById('tvlPlot');
       if (!allTs.length) { key.hidden = true; undraw('tvlPlot'); el.innerHTML = '<div class="loading">No snapshots in this range.</div>'; return; }
@@ -3399,15 +3406,30 @@
       // checked or re-drawn; this can. Both measures ship in every row, so the
       // file answers the USD and the units view regardless of which one was on
       // screen when it was downloaded — and `plotted` says which that was.
+      // A row a bar (as the Bars chart draws them, whichever chart is on
+      // screen) and each stock's part of it: its units, its dollars and the
+      // price they imply, then the bar's total, so the bars can be rebuilt
+      // (and re-priced) from the file alone.
       document.getElementById('tvlCsv').addEventListener('click', () => {
-        const pts = tvlSeries(S.tvlVault, S.tvlRange).filter(p => !p.pad);
-        const unit = S.tvlUnit === 'usd' ? 'usd' : (S.tvlUnit === 'units' ? 'units' : S.tvlUnit);
         const scope = S.tvlVault === '__all__' ? 'all-stock-vaults' : S.tvlVault;
-        downloadCsv('fusion-stocks-tvl-' + scope + '-' + S.tvlRange + 'd',
-          [['date_utc', 'unix', 'tvl_usd', 'units', 'plotted_value', 'plotted_unit']].concat(
-            pts.map(p => [new Date(p.ts * 1000).toISOString(), p.ts,
-                          p.tvl == null ? '' : p.tvl, p.units == null ? '' : p.units,
-                          S.tvlUnit === 'usd' ? p.tvl : p.units, unit])));
+        const { byTok, allTs } = tvlByToken(S.tvlVault, S.tvlRange);
+        const last = allTs[allTs.length - 1];
+        const toks = [...byTok.keys()].filter(t => [...byTok.get(t).values()].some(o => o.tvl > 0 || o.units > 0))
+          .sort((a, b) => ((byTok.get(b).get(last) || {}).tvl || 0) - ((byTok.get(a).get(last) || {}).tvl || 0));
+        const col = (t) => t.toLowerCase().replace(/[^a-z0-9]+/g, '_');
+        const step = stepFor(S.tvlRange) === HOUR_SEC ? 'hourly' : 'daily';
+        const live = last != null && last % stepFor(S.tvlRange) !== 0;   // the live point sits off the buckets
+        downloadCsv('fusion-stocks-tvl-by-stock-' + scope + '-' + S.tvlRange + 'd-' + step,
+          [['date_utc', 'unix'].concat(toks.flatMap(t => [col(t) + '_units', col(t) + '_usd', col(t) + '_price_usd']), ['total_usd', 'live'])].concat(
+            allTs.map(ts => {
+              let total = 0;
+              const cells = toks.flatMap(t => {
+                const o = byTok.get(t).get(ts) || { tvl: 0, units: 0 };
+                total += o.tvl;
+                return [o.units, o.tvl, o.units > 0 ? o.tvl / o.units : ''];
+              });
+              return [new Date(ts * 1000).toISOString(), ts].concat(cells, [total, live && ts === last ? 1 : 0]);
+            })));
       });
       document.getElementById('walPng').addEventListener('click', () => downloadPlot('walPlot', 'wallets'));
       document.getElementById('flowPng').addEventListener('click', () => downloadPlot('flowPlot', 'activity'));
