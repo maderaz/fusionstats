@@ -42,7 +42,7 @@
     // A page per curator, made for their own comms: what their vaults hold
     // and draw, each chart ready to download.
     { label: 'Curator Area', pages: [
-      { href: '/curators/tau',          label: 'TAU Labs',       icon: 'tau' },
+      { href: '/curators/tau',          label: 'TAU Labs',       icon: '/icons/operators/tau.png' },
     ] },
     // Concepts: pages drawn to try an idea, not part of the stats.
     // end: drawn at the foot of the side menu, just above the theme switch.
@@ -101,8 +101,6 @@
     // A treasury: its pediment, columns and floor.
     dao: '<path class="a" d="M2 6.25L8 2.5l6 3.75z"/><path d="M4 8.5v3.5M8 8.5v3.5M12 8.5v3.5M2.25 14h11.5"/>',
     // The one who runs the vault, and the fee they keep.
-    // Tau's letter, its tail the accent.
-    tau: '<path d="M2.75 4.25h10.5"/><path class="a" d="M7.75 4.25v7.5c0 1.1.75 1.75 1.75 1.75h1.25"/>',
     curator: '<circle cx="6" cy="4.75" r="2.25"/><path d="M1.75 13.75c.45-2.6 2.1-4 4.25-4 .9 0 1.7.24 2.4.7"/><circle class="a" cx="11.75" cy="11" r="2.75"/><path class="a" d="M11.75 9.9v2.2"/>',
     // Aave's mark (icons/aave logo eyes.svg), its eyes the accent.
     aave: '<g transform="matrix(.0471 0 0 .0471 .75 4.2)"><path class="f" d="M153.878 0C68.885 0-.022 70.22 0 156.814h39.31c0-64.895 50.888-117.51 114.568-117.51s114.567 52.615 114.567 117.51h39.311C307.77 70.22 238.863 0 153.878 0z"/>'
@@ -110,7 +108,10 @@
     // Everything else, four tiles.
     more: '<rect x="2" y="2" width="5" height="5" rx="1.5"/><rect class="a" x="9" y="2" width="5" height="5" rx="1.5"/><rect x="2" y="9" width="5" height="5" rx="1.5"/><rect x="9" y="9" width="5" height="5" rx="1.5"/>',
   };
-  const icon = (name) => `<svg class="fnav-ic" viewBox="0 0 16 16" aria-hidden="true">${ICONS[name] || ''}</svg>`;
+  // A page's icon is one of ICONS, or a path to an image (a curator's logo).
+  const icon = (name) => (String(name).startsWith('/')
+    ? `<img class="fnav-ic fnav-img" src="${name}" alt="" width="16" height="16" decoding="async">`
+    : `<svg class="fnav-ic" viewBox="0 0 16 16" aria-hidden="true">${ICONS[name] || ''}</svg>`);
 
   const path = (location.pathname.replace(/\/$/, '') || '/');
   const isActive = (href) => {
@@ -260,6 +261,7 @@
       transition: color 0.12s;
     }
     .fnav-ic .f { fill: currentColor; stroke: none; }
+    .fnav-img { border-radius: 4px; object-fit: cover; }
     .fnav-ic .a { transition: color 0.12s; }
     .fnav-ic .soft { opacity: 0.22; }
     .fnav-ic .soft2 { opacity: 0.4; }

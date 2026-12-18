@@ -55,6 +55,7 @@
         <div class="ui-figure"><div class="k">Holders</div><div class="v"></div><div class="s">&nbsp;</div></div>
       </div>
 
+      <div class="cp-grid">
       <section class="ui-section cp-sec" data-chart="tvl">
         <div class="ui-head">
           <h2 class="cp-title">Total value locked</h2>
@@ -74,6 +75,9 @@
           </details>
         </div>
         <div class="ui-toolbar">
+          <div class="ui-seg cp-mode" role="group" aria-label="View">
+            <button type="button" data-v="per">Per day</button><button type="button" data-v="cum" class="on">Cumulative</button>
+          </div>
           <div class="ui-seg cp-range" role="group" aria-label="Range">
             <button type="button" data-v="30">30d</button>
             <button type="button" data-v="90">90d</button>
@@ -104,6 +108,9 @@
           </details>
         </div>
         <div class="ui-toolbar">
+          <div class="ui-seg cp-mode" role="group" aria-label="View">
+            <button type="button" data-v="per" class="on">Per day</button><button type="button" data-v="cum">Cumulative</button>
+          </div>
           <div class="ui-seg cp-range" role="group" aria-label="Range">
             <button type="button" data-v="30">30d</button>
             <button type="button" data-v="90">90d</button>
@@ -134,6 +141,9 @@
           </details>
         </div>
         <div class="ui-toolbar">
+          <div class="ui-seg cp-mode" role="group" aria-label="View">
+            <button type="button" data-v="per">Per day</button><button type="button" data-v="cum" class="on">Cumulative</button>
+          </div>
           <div class="ui-seg cp-range" role="group" aria-label="Range">
             <button type="button" data-v="30">30d</button>
             <button type="button" data-v="90">90d</button>
@@ -164,6 +174,9 @@
           </details>
         </div>
         <div class="ui-toolbar">
+          <div class="ui-seg cp-mode" role="group" aria-label="View">
+            <button type="button" data-v="per" class="on">Per day</button><button type="button" data-v="cum">Cumulative</button>
+          </div>
           <div class="ui-seg cp-range" role="group" aria-label="Range">
             <button type="button" data-v="30">30d</button>
             <button type="button" data-v="90">90d</button>
@@ -175,6 +188,7 @@
         <div class="ui-legend cp-legend" hidden></div>
         <p class="chart-note cp-note"></p>
       </section>
+      </div>
 
       <section class="ui-section" id="vaultsSec">
         <div class="ui-head"><h2>Vaults<span class="ui-count" id="vaultCount"></span></h2></div>

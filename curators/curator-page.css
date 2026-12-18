@@ -32,3 +32,10 @@
   .cp-vaults .nm { font-size: 13.5px; }
   .cp-vn { gap: 6px; }
 }
+
+/* The charts: two by two on a wide page, one under another below. */
+.cp-grid { display: grid; grid-template-columns: minmax(0, 1fr); }
+@container (min-width: 900px) {
+  .cp-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 40px; }
+  .cp-grid .ui-chart { height: 300px; }
+}
