@@ -227,6 +227,14 @@
               <option value="exclude">Exclude</option>
             </select>
           </label>
+          <label class="ui-filter full">
+            <span class="ui-filter-label">Vault to vault <span class="ui-tip" tabindex="0" data-tip="Deposits a Fusion vault makes into another Fusion vault: a strategy putting money into its yield leg, as Tokenized Stocks Yield into the Carry Trades, and they into USDC Lending Optimizer. They are the vaults' own moves, not users', so they are left out unless included here.">ⓘ</span></span>
+            <select id="internal" data-fs>
+              <option value="exclude" selected>Exclude</option>
+              <option value="all">Include</option>
+              <option value="only">Only</option>
+            </select>
+          </label>
         </div>
       </div>
       <div class="fine"><span>$0</span><input type="range" id="slider" min="0" max="10000" step="100" value="1000" aria-label="Deposit size, $0 to $10K"><span>$10K</span><b id="sizeVal">&lt; $1,000</b></div>
@@ -292,7 +300,7 @@
 
     <details class="ui-more">
       <summary>What is counted</summary>
-      <div>Every deposit into a Fusion vault, at its USD value when it was made, leaving out synthetic flows (wrappers and rebalances). A dust deposit is one under the chosen size; <b>Share of all deposits</b> sets them against every deposit with a USD value. A bar is a day, a week or a month. It counts the dust deposits made in it, or with <b>Wallets</b> the distinct wallets that made at least one; a click on one narrows the breakdown to it, listing its deposits or its wallets. Unticking a vault takes it out of the chart and the figures.</div>
+      <div>Every deposit into a Fusion vault, at its USD value when it was made, leaving out synthetic flows (wrappers and rebalances) and, unless <b>Vault to vault</b> includes them, deposits one Fusion vault makes into another (its owner or sender is a vault: a strategy funding its yield leg). A dust deposit is one under the chosen size; <b>Share of all deposits</b> sets them against every deposit with a USD value. A bar is a day, a week or a month. It counts the dust deposits made in it, or with <b>Wallets</b> the distinct wallets that made at least one; a click on one narrows the breakdown to it, listing its deposits or its wallets. Unticking a vault takes it out of the chart and the figures.</div>
     </details>
   </div>
 
@@ -307,7 +315,7 @@
     const BASE_BLUE = '#0052FF';
     const esc = UI.esc;
     const state = { deposits: [], totalDeposits: 0, totalByVault: {}, vaultMeta: {}, threshold: 1000, grain: 'month', sort: { key: 'count', dir: -1 },
-      excluded: new Set(), view: 'vault', period: null, zyfai: 'all', since: 0, tf: 'all', showMarker: false, measure: 'deposits', vaultPage: 1, txPage: 1, walletPage: 1, txLoad: null, buckets: [] };
+      excluded: new Set(), view: 'vault', period: null, zyfai: 'all', internal: 'exclude', totalExternal: null, externalByVault: {}, since: 0, tf: 'all', showMarker: false, measure: 'deposits', vaultPage: 1, txPage: 1, walletPage: 1, txLoad: null, buckets: [] };
 
     // ZyfAI: in the built file every deposit already carries its mark (z).
     // Without that file the page marks them itself, as it did: ZyfAI's
@@ -316,6 +324,13 @@
     const isZyfai = (d) => (d.z != null ? d.z === 1 : ZYFAI.has((d.sender || '').toLowerCase()) || ZYFAI.has((d.owner || '').toLowerCase()));
     const zyfaiOk = (d) => (state.zyfai === 'all' ? true : state.zyfai === 'only' ? isZyfai(d) : !isZyfai(d));
     const included = (a) => !state.excluded.has(a);
+    // Vault to vault: a deposit a Fusion vault made (marked i), left out by default.
+    const internalOk = (d) => (state.internal === 'all' ? true : state.internal === 'only' ? d.i === 1 : d.i !== 1);
+    // "Of all": every deposit, or those the vault-to-vault switch keeps.
+    const allDeposits = () => (state.totalExternal == null || state.internal === 'all' ? state.totalDeposits
+      : state.internal === 'only' ? state.totalDeposits - state.totalExternal : state.totalExternal);
+    const vaultDeposits = (a) => { const t = state.totalByVault[a] || 0, x = state.externalByVault[a];
+      return x == null || state.internal === 'all' ? t : state.internal === 'only' ? t - x : x; };
 
     function fUsd(n) { if (n == null || isNaN(n)) return '—'; if (n >= 1e9) return '$' + (n / 1e9).toFixed(2) + 'B'; if (n >= 1e6) return '$' + (n / 1e6).toFixed(2) + 'M'; if (n >= 1e3) return '$' + (n / 1e3).toFixed(1) + 'K'; return '$' + n.toFixed(n < 10 ? 2 : 0); }
     const fNum = (n) => n.toLocaleString('en-US');
@@ -340,16 +355,17 @@
     const periodStart = (k) => (state.grain === 'day' ? localDay(k * 86400000) : state.grain === 'week' ? localDay(k * 604800 * 1000) : monthStart(k));
     const inPeriod = (d) => state.period == null || bucketKey(d.timestamp) === state.period;
 
-    const dustList = () => { const t = state.threshold; return state.deposits.filter((d) => d.usdValue < t && d.timestamp >= state.since && zyfaiOk(d)); };
+    const dustList = () => { const t = state.threshold; return state.deposits.filter((d) => d.usdValue < t && d.timestamp >= state.since && zyfaiOk(d) && internalOk(d)); };
 
     // ---- figures ----
     function renderFigures(dust) {
       const vol = dust.reduce((s, d) => s + d.usdValue, 0);
       const wallets = {}; dust.forEach((d) => { if (d.owner) wallets[d.owner.toLowerCase()] = 1; });
-      const pct = state.totalDeposits ? 100 * dust.length / state.totalDeposits : 0;
+      const all = allDeposits();
+      const pct = all ? 100 * dust.length / all : 0;
       document.getElementById('fCount').textContent = fNum(dust.length);
       document.getElementById('fShare').textContent = pct.toFixed(1) + '%';
-      document.getElementById('fShareSub').textContent = 'of ' + fNum(state.totalDeposits);
+      document.getElementById('fShareSub').textContent = 'of ' + fNum(all);
       document.getElementById('fVol').textContent = fUsd(vol);
       document.getElementById('fVolSub').textContent = dust.length ? 'avg ' + fUsd(vol / dust.length) : ' ';
       document.getElementById('fWallets').textContent = fNum(Object.keys(wallets).length);
@@ -446,7 +462,7 @@
     // ---- by vault ----
     function vaultRows(dust) {
       const m = {}; dust.forEach((d) => { const a = d.vault; if (!m[a]) m[a] = { count: 0, usd: 0 }; m[a].count++; m[a].usd += d.usdValue; });
-      const rows = Object.keys(m).map((a) => { const meta = state.vaultMeta[a] || {}; const t = state.totalByVault[a] || 0;
+      const rows = Object.keys(m).map((a) => { const meta = state.vaultMeta[a] || {}; const t = vaultDeposits(a);
         return { addr: a, name: meta.name || shortAddr(a), chain: meta.chain || '', count: m[a].count, usd: m[a].usd, avg: m[a].usd / m[a].count, share: t ? m[a].count / t : 0 }; });
       const s = state.sort;
       rows.sort((a, b) => { const x = a[s.key], y = b[s.key]; if (typeof x === 'string') return s.dir * x.localeCompare(y); return s.dir * (x - y); });
@@ -578,7 +594,7 @@
       renderWallets(incP);
       renderVaults(base.filter(inPeriod));
       // ZyfAI's share of what the size, vaults and period take in, whatever the ZyfAI switch says.
-      const scope = state.deposits.filter((d) => d.usdValue < state.threshold && d.timestamp >= state.since && included(d.vault) && inPeriod(d));
+      const scope = state.deposits.filter((d) => d.usdValue < state.threshold && d.timestamp >= state.since && internalOk(d) && included(d.vault) && inPeriod(d));
       const zc = scope.filter(isZyfai).length;
       document.getElementById('fCountSub').textContent = scope.length ? 'ZyfAI ~' + Math.round(100 * zc / scope.length) + '% of them' : ' ';
       applyView();
@@ -611,6 +627,7 @@
       return 0;
     }
     document.getElementById('tf').addEventListener('change', (e) => { state.tf = e.target.value; state.since = tfSince(state.tf); state.period = null; state.vaultPage = 1; state.txPage = 1; renderAll(); });
+    document.getElementById('internal').addEventListener('change', (e) => { state.internal = e.target.value; state.vaultPage = 1; state.txPage = 1; state.walletPage = 1; renderAll(); });
     document.getElementById('zyfai').addEventListener('change', (e) => { state.zyfai = e.target.value; state.vaultPage = 1; state.txPage = 1; renderAll(); });
     document.getElementById('markBtn').addEventListener('click', (e) => {
       state.showMarker = !state.showMarker;
@@ -669,10 +686,14 @@
     (async function load() {
       const d = await getJson('/dust-events.json');
       if (d && Array.isArray(d.events) && Array.isArray(d.vaults)) {
+        // Internal: the file's mark, or (a file built before it) an owner that is a vault.
+        const vset = new Set(d.vaults.map((v) => String(v[0]).toLowerCase()));
         state.deposits = d.events.map((r) => ({ vault: d.vaults[r[0]][0], owner: r[1] == null ? null : d.owners[r[1]], z: r[2],
-          timestamp: r[3], usdValue: r[4], assets: r[5], symbol: r[6], chain: r[7] }));
+          timestamp: r[3], usdValue: r[4], assets: r[5], symbol: r[6], chain: r[7],
+          i: r[8] != null ? r[8] : (r[1] != null && vset.has(d.owners[r[1]]) ? 1 : 0) }));
         state.totalDeposits = d.totalDeposits;
-        d.vaults.forEach(([a, name, chain, n]) => { state.vaultMeta[a] = { name: name || shortAddr(a), chain }; state.totalByVault[a] = n; });
+        if (d.totalExternal != null) state.totalExternal = d.totalExternal;
+        d.vaults.forEach(([a, name, chain, n, x]) => { state.vaultMeta[a] = { name: name || shortAddr(a), chain }; state.totalByVault[a] = n; if (x != null) state.externalByVault[a] = x; });
         // The hashes, once: when the transaction list is first shown.
         let asked = false;
         state.txLoad = () => {
@@ -693,7 +714,9 @@
       const full = await getJson('/activity-events.json');
       if (!full) { document.getElementById('status').innerHTML = '<span style="color:var(--neg)">Couldn\'t load the activity data.</span>'; return; }
       const ev = full.events || [];
+      const vset = new Set(ev.map((e) => String(e.vault || '').toLowerCase()));
       state.deposits = ev.filter((e) => e.type === 'deposit' && e.usdValue > 0 && e.synthetic !== true);
+      state.deposits.forEach((e) => { e.i = vset.has(String(e.owner || '').toLowerCase()) || vset.has(String(e.sender || '').toLowerCase()) ? 1 : 0; });
       state.totalDeposits = state.deposits.length;
       ev.forEach((e) => {
         if (e.type === 'deposit' && e.synthetic !== true) state.totalByVault[e.vault] = (state.totalByVault[e.vault] || 0) + 1;
