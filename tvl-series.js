@@ -21,10 +21,13 @@
   // Sanity bounds for a snapshot's tvlUsd. HARD_CAP catches catastrophic
   // decimals/price parse errors (a vault cached with the wrong decimals can
   // read 1e9–1e12). On top of that, per vault we reject points above 50× the
-  // vault's own non-zero median — this kills decimals glitches (e.g. a stray
-  // $1.1B "Tanken WETH" point whose median is ~$0) while preserving genuine
-  // historical highs (e.g. Reservoir ETH Yield really held ~$16M for weeks).
+  // non-zero median of both the vault's readings in the WINDOW_DAYS before
+  // and those in the WINDOW_DAYS after —
+  // this kills decimals glitches (e.g. a stray $1.1B "Tanken WETH" point among
+  // readings of ~$0) while preserving genuine highs (e.g. Reservoir ETH Yield
+  // really held ~$16M for weeks) and a young vault's fast growth.
   const HARD_CAP = 2e9;
+  const WINDOW_DAYS = 7;
   // Days-since-epoch floor for a believable data point (2021-01-01).
   const MIN_VALID_DAY = Math.floor(Date.UTC(2021, 0, 1) / DAY_MS);
 
@@ -49,8 +52,19 @@
       // data, not history.
       .filter(s => s.day >= MIN_VALID_DAY);
     if (!pts.length) return null;
-    const cap = Math.max(median(pts.map(p => p.tvl).filter(x => x > 0)) * 50, 1e6);
-    const kept = pts.filter(p => p.tvl <= cap).sort((a, b) => a.day - b.day);
+    // Each point against its own neighbours, not the vault's whole life: a
+    // young vault that grows from $100 to $6M in a week has an all-time
+    // median of $100, and a cap on that threw away every real reading over
+    // $1M. A glitch stands alone, above the week before it and the week after
+    // it; a real jump stays, so the week after it reads as high.
+    pts.sort((a, b) => a.day - b.day);
+    const kept = pts.filter((p, i) => {
+      const before = [], after = [];
+      for (let j = i - 1; j >= 0 && p.day - pts[j].day <= WINDOW_DAYS; j--) if (pts[j].tvl > 0) before.push(pts[j].tvl);
+      for (let j = i + 1; j < pts.length && pts[j].day - p.day <= WINDOW_DAYS; j++) if (pts[j].tvl > 0) after.push(pts[j].tvl);
+      const ref = Math.max(median(before), median(after));
+      return p.tvl <= Math.max(ref * 50, 1e6);
+    });
     if (!kept.length) return null;
     const byDay = new Map();
     for (const p of kept) byDay.set(p.day, p.tvl); // last write per day wins

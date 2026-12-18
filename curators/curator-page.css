@@ -1,0 +1,34 @@
+/* curators/curator-page.css — a curator's page (curator-page.js). */
+.cp-h1 { display: flex; align-items: center; gap: 12px; }
+.cp-logo { width: 32px; height: 32px; flex-shrink: 0; border-radius: 8px; }
+.chart-note { margin: 10px 0 0; font-size: 12.5px; color: var(--text-3); }
+.chart-note:empty { display: none; }
+.chart-note b { color: var(--text-2); font-weight: 500; }
+.ui-chart { margin: 0 -4px; }
+.empty-state { padding: 48px 12px; text-align: center; font-size: 14px; color: var(--text-3); }
+.ui-legend { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 12px 0 0; font-size: 13px; color: var(--text-2); }
+.ui-legend[hidden] { display: none; }
+.ui-legend span { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
+.ui-legend i { width: 10px; height: 10px; border-radius: 3px; }
+
+/* The vaults: a long name ends in "…" rather than push the figures off. */
+.cp-vaults td:first-child { max-width: 0; width: 52%; }
+.cp-vaults .nm { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cp-vaults td:nth-child(2) { white-space: nowrap; }
+.cp-vn { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.cp-mk { display: none; align-self: center; flex-shrink: 0; }
+.cp-mk .ui-chain { display: flex; }
+.cp-vn .nm { flex: 1 1 auto; min-width: 0; }
+/* A phone: the network is its mark before the name, and the name has the room. */
+@container (max-width: 560px) {
+  .cp-vaults td:first-child { width: 100%; }
+  .cp-vaults th:nth-child(2), .cp-vaults td:nth-child(2) { display: none; }
+  .cp-mk { display: block; }
+}
+@container (max-width: 380px) {
+  .cp-h1 { gap: 10px; }
+  .cp-logo { width: 26px; height: 26px; border-radius: 7px; }
+  .cp-vaults th, .cp-vaults td { padding-left: 8px; padding-right: 8px; }
+  .cp-vaults .nm { font-size: 13.5px; }
+  .cp-vn { gap: 6px; }
+}

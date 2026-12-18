@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <link rel="preconnect" href="https://raw.githubusercontent.com" crossorigin>
+  <link rel="preconnect" href="https://cdn.plot.ly">
+  <script src="/data-source.js"></script>
+  <script>window.FusionData && FusionData.preload(['ipor-vaults.json']);</script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!-- page-meta: written by tools/page-meta.js from tools/pages.js -->
+  <meta name="robots" content="noindex">
+  <title>TAU Labs • Fusion Ecosystem</title>
+  <meta name="description" content="Every Fusion vault TAU Labs curates, together: TVL, total value managed, depositors, holders and flows, each chart ready to download.">
+  <link rel="canonical" href="https://fusionecosystem.xyz/curators/tau">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Fusion Ecosystem">
+  <meta property="og:title" content="TAU Labs • Fusion Ecosystem">
+  <meta property="og:description" content="Every Fusion vault TAU Labs curates, together: TVL, total value managed, depositors, holders and flows, each chart ready to download.">
+  <meta property="og:url" content="https://fusionecosystem.xyz/curators/tau">
+  <meta property="og:image" content="https://raw.githubusercontent.com/maderaz/fusionstats/og-cards/curator-tau.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="TAU Labs: Every Fusion vault TAU Labs curates, together: TVL, total value managed, depositors, holders and flows, each chart ready to download.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="TAU Labs • Fusion Ecosystem">
+  <meta name="twitter:description" content="Every Fusion vault TAU Labs curates, together: TVL, total value managed, depositors, holders and flows, each chart ready to download.">
+  <meta name="twitter:image" content="https://raw.githubusercontent.com/maderaz/fusionstats/og-cards/curator-tau.png">
+  <!-- /page-meta -->
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/ui.css">
+  <link rel="stylesheet" href="/curators/curator-page.css">
+  <script async id="plotlyJs" src="https://cdn.plot.ly/plotly-basic-2.35.2.min.js" onload="this.dataset.state='in'" onerror="this.dataset.state='failed'"></script>
+  <script src="/nav.js"></script>
+  <script defer src="/track.js"></script>
+</head>
+<body data-op="tau" data-op-name="TAU Labs" data-op-file="tau-labs">
+  <div class="ui-page">
+    <header class="ui-masthead">
+      <div>
+        <h1 class="cp-h1"><img class="cp-logo" src="/icons/operators/tau.png" alt="" width="32" height="32">TAU Labs</h1>
+        <p class="ui-lede">Every Fusion vault TAU Labs curates, together: what they hold and manage, who deposits, and the money moving in and out. Each chart downloads as an image for posts and decks.</p>
+      </div>
+      <div class="ui-meta"><span id="status"></span></div>
+    </header>
+
+    <div id="body">
+      <div class="ui-figures" style="--n:4" id="figures">
+        <div class="ui-figure"><div class="k">TVL</div><div class="v"></div><div class="s">&nbsp;</div></div>
+        <div class="ui-figure"><div class="k">TVM</div><div class="v"></div><div class="s">&nbsp;</div></div>
+        <div class="ui-figure"><div class="k">Depositors</div><div class="v"></div><div class="s">&nbsp;</div></div>
+        <div class="ui-figure"><div class="k">Holders</div><div class="v"></div><div class="s">&nbsp;</div></div>
+      </div>
+
+      <section class="ui-section cp-sec" data-chart="tvl">
+        <div class="ui-head">
+          <h2 class="cp-title">Total value locked</h2>
+          <details class="ui-export">
+            <summary class="ui-btn"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5v7.5M4.75 7l3.25 3.25L11.25 7M3 12.75h10"/></svg>Export</summary>
+            <div class="ui-menu">
+              <div class="ui-menu-k">Image size</div>
+              <div class="ui-seg cp-size">
+                <button type="button" data-v="wide">Page</button><button type="button" data-v="43" class="on">4:3</button><button type="button" data-v="square">1:1</button>
+              </div>
+              <label class="ui-check"><input type="checkbox" class="cp-dots" checked> Dot grid in the image</label>
+              <div class="ui-menu-actions">
+                <button type="button" class="ui-btn primary cp-png">Download PNG</button>
+                <button type="button" class="ui-btn cp-csv" title="A row a day: the TVL of every vault, and of all, each dollar counted once">Download CSV</button>
+              </div>
+            </div>
+          </details>
+        </div>
+        <div class="ui-toolbar">
+          <div class="ui-seg cp-range" role="group" aria-label="Range">
+            <button type="button" data-v="30">30d</button>
+            <button type="button" data-v="90">90d</button>
+            <button type="button" data-v="365">1y</button>
+            <button type="button" data-v="all" class="on">All</button>
+          </div>
+        </div>
+        <div class="ui-chart cp-chart"><div class="ui-empty">Loading…</div></div>
+        <div class="ui-legend cp-legend" hidden></div>
+        <p class="chart-note cp-note"></p>
+      </section>
+      <section class="ui-section cp-sec" data-chart="flows">
+        <div class="ui-head">
+          <h2 class="cp-title">Deposits and withdrawals</h2>
+          <details class="ui-export">
+            <summary class="ui-btn"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5v7.5M4.75 7l3.25 3.25L11.25 7M3 12.75h10"/></svg>Export</summary>
+            <div class="ui-menu">
+              <div class="ui-menu-k">Image size</div>
+              <div class="ui-seg cp-size">
+                <button type="button" data-v="wide">Page</button><button type="button" data-v="43" class="on">4:3</button><button type="button" data-v="square">1:1</button>
+              </div>
+              <label class="ui-check"><input type="checkbox" class="cp-dots" checked> Dot grid in the image</label>
+              <div class="ui-menu-actions">
+                <button type="button" class="ui-btn primary cp-png">Download PNG</button>
+                <button type="button" class="ui-btn cp-csv" title="A row a day: deposits, withdrawals and net, in dollars">Download CSV</button>
+              </div>
+            </div>
+          </details>
+        </div>
+        <div class="ui-toolbar">
+          <div class="ui-seg cp-range" role="group" aria-label="Range">
+            <button type="button" data-v="30">30d</button>
+            <button type="button" data-v="90">90d</button>
+            <button type="button" data-v="365">1y</button>
+            <button type="button" data-v="all" class="on">All</button>
+          </div>
+        </div>
+        <div class="ui-chart cp-chart"><div class="ui-empty">Loading…</div></div>
+        <div class="ui-legend cp-legend" hidden></div>
+        <p class="chart-note cp-note"></p>
+      </section>
+      <section class="ui-section cp-sec" data-chart="depositors">
+        <div class="ui-head">
+          <h2 class="cp-title">Depositors</h2>
+          <details class="ui-export">
+            <summary class="ui-btn"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5v7.5M4.75 7l3.25 3.25L11.25 7M3 12.75h10"/></svg>Export</summary>
+            <div class="ui-menu">
+              <div class="ui-menu-k">Image size</div>
+              <div class="ui-seg cp-size">
+                <button type="button" data-v="wide">Page</button><button type="button" data-v="43" class="on">4:3</button><button type="button" data-v="square">1:1</button>
+              </div>
+              <label class="ui-check"><input type="checkbox" class="cp-dots" checked> Dot grid in the image</label>
+              <div class="ui-menu-actions">
+                <button type="button" class="ui-btn primary cp-png">Download PNG</button>
+                <button type="button" class="ui-btn cp-csv" title="A row a day: wallets that have deposited so far, and new that day">Download CSV</button>
+              </div>
+            </div>
+          </details>
+        </div>
+        <div class="ui-toolbar">
+          <div class="ui-seg cp-range" role="group" aria-label="Range">
+            <button type="button" data-v="30">30d</button>
+            <button type="button" data-v="90">90d</button>
+            <button type="button" data-v="365">1y</button>
+            <button type="button" data-v="all" class="on">All</button>
+          </div>
+        </div>
+        <div class="ui-chart cp-chart"><div class="ui-empty">Loading…</div></div>
+        <div class="ui-legend cp-legend" hidden></div>
+        <p class="chart-note cp-note"></p>
+      </section>
+      <section class="ui-section cp-sec" data-chart="active">
+        <div class="ui-head">
+          <h2 class="cp-title">Active wallets</h2>
+          <details class="ui-export">
+            <summary class="ui-btn"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5v7.5M4.75 7l3.25 3.25L11.25 7M3 12.75h10"/></svg>Export</summary>
+            <div class="ui-menu">
+              <div class="ui-menu-k">Image size</div>
+              <div class="ui-seg cp-size">
+                <button type="button" data-v="wide">Page</button><button type="button" data-v="43" class="on">4:3</button><button type="button" data-v="square">1:1</button>
+              </div>
+              <label class="ui-check"><input type="checkbox" class="cp-dots" checked> Dot grid in the image</label>
+              <div class="ui-menu-actions">
+                <button type="button" class="ui-btn primary cp-png">Download PNG</button>
+                <button type="button" class="ui-btn cp-csv" title="A row a day: wallets that deposited or withdrew that day">Download CSV</button>
+              </div>
+            </div>
+          </details>
+        </div>
+        <div class="ui-toolbar">
+          <div class="ui-seg cp-range" role="group" aria-label="Range">
+            <button type="button" data-v="30">30d</button>
+            <button type="button" data-v="90">90d</button>
+            <button type="button" data-v="365">1y</button>
+            <button type="button" data-v="all" class="on">All</button>
+          </div>
+        </div>
+        <div class="ui-chart cp-chart"><div class="ui-empty">Loading…</div></div>
+        <div class="ui-legend cp-legend" hidden></div>
+        <p class="chart-note cp-note"></p>
+      </section>
+
+      <section class="ui-section" id="vaultsSec">
+        <div class="ui-head"><h2>Vaults<span class="ui-count" id="vaultCount"></span></h2></div>
+        <div class="ui-table-wrap"><table class="ui-table cp-vaults" id="vaults">
+          <thead><tr><th>Vault</th><th>Network</th><th class="num">TVL</th><th class="num">Holders</th></tr></thead>
+          <tbody><tr><td colspan="4" class="muted">Loading…</td></tr></tbody>
+        </table></div>
+      </section>
+    </div>
+
+    <details class="ui-more">
+      <summary>Methodology</summary>
+      <div id="method"></div>
+    </details>
+  </div>
+
+  <script src="/fusion-select.js"></script>
+  <script src="/ui.js"></script>
+  <script src="/ui-chart.js"></script>
+  <script src="/curators/curator-page.js"></script>
+</body>
+</html>
