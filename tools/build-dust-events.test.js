@@ -30,7 +30,8 @@ test('counts every deposit with a value as "all", and each vault\'s deposits of 
     ev({ usdValue: 50000 }), ev({ usdValue: 0 }), ev({ vault: '0xb', usdValue: 5 }), ev({ synthetic: true }), ev({ type: 'withdraw' }),
   ] });
   assert.strictEqual(o.events.totalDeposits, 2);
-  assert.deepStrictEqual(o.events.vaults, [['0xa', null, 'base', 2], ['0xb', null, 'base', 1]]);
+  assert.deepStrictEqual(o.events.vaults, [['0xa', null, 'base', 2, 2], ['0xb', null, 'base', 1, 1]]);
+  assert.strictEqual(o.events.totalExternal, 2);
 });
 
 test("marks ZyfAI's deposits by sender or owner: its routers, and its wallet list", () => {
@@ -51,7 +52,20 @@ test('owners lower-cased and shared; a deposit without one keeps null', () => {
 
 test('an empty or missing file gives nothing', () => {
   const o = buildDustEvents(null);
-  assert.deepStrictEqual(o.events, { updatedAt: null, maxUsd: MAX_USD, totalDeposits: 0, vaults: [], owners: [], events: [] });
+  assert.deepStrictEqual(o.events, { updatedAt: null, maxUsd: MAX_USD, totalDeposits: 0, totalExternal: 0, vaults: [], owners: [], events: [] });
+});
+
+test('marks internal deposits: a Fusion vault (with an event, or on the list) as owner or sender', () => {
+  const o = buildDustEvents({ events: [
+    ev({ vault: '0xb', owner: '0xA', sender: '0xA' }),          // vault 0xa into vault 0xb
+    ev({ vault: '0xb', owner: '0xw2', sender: '0xLEG' }),       // sent by a listed vault with no event
+    ev({ vault: '0xb' }),                                        // a wallet
+    ev({ vault: '0xa', owner: '0xb', sender: '0xb', usdValue: 50000 }),
+  ] }, null, ['0xleg']);
+  assert.deepStrictEqual(o.events.events.map(r => r[8]), [1, 1, 0]);
+  assert.strictEqual(o.events.totalDeposits, 4);
+  assert.strictEqual(o.events.totalExternal, 1);
+  assert.deepStrictEqual(o.events.vaults.map(v => v.slice(3)), [[3, 1], [1, 0]]);
 });
 
 console.log(`\n${passed} passed${process.exitCode ? ', some FAILED' : ''}`);
