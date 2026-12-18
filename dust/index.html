@@ -105,12 +105,38 @@
     .trow .amt span { margin-left: 4px; font-size: 12px; color: var(--text-3); }
     .trow .tx { color: var(--text-3); font-size: 15px; }
     .trow .meta { display: none; }
+
+    /* Wallets: who made the period's dust deposits, one row each. */
+    .wlist { --cols: 120px minmax(0, 1fr) 84px 96px 78px; }
+    .whead, .wrow { display: grid; grid-template-columns: var(--cols); align-items: center; column-gap: 14px; }
+    .whead { padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 12px; font-weight: 500; color: var(--text-3); }
+    .whead .r, .wrow .r { justify-self: end; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .wrow { min-height: 50px; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+    .wrow > * { min-width: 0; }
+    .wrow a { color: inherit; text-decoration: none; }
+    .wrow .addr { font: 12px var(--mono); color: var(--text-2); }
+    .wrow a.addr:hover { color: var(--accent); }
+    .wrow .vault { display: flex; align-items: center; gap: 7px; }
+    .wrow .vault .ui-chain > span:last-child { display: none; }
+    .wrow .vault .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .wrow .vault .more { flex: none; font-size: 12.5px; color: var(--text-3); }
+    .wrow .vol { font-weight: 600; }
+    .wrow .when { color: var(--text-2); }
+    .wrow .meta { display: none; }
+    /* The chart's head: what the bars count, then the listing marker. */
+    .head-ctl { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .head-ctl .ui-seg button { height: 28px; padding: 0 12px; font-size: 12.5px; border-radius: 8px; }
+    /* A phone: the title keeps its line, the switch and the marker go under it. */
+    @container (max-width: 560px) {
+      .ui-head:has(.head-ctl) { flex-wrap: wrap; row-gap: 10px; }
+      .head-ctl { width: 100%; justify-content: space-between; }
+    }
     .empty { padding: 40px 12px; text-align: center; font-size: 13.5px; color: var(--text-3); }
 
     @container (max-width: 700px) {
       .tbar .grow { display: none; }
       .tbar .ui-seg { width: auto; }
-      .vhead, .thead { display: none; }
+      .vhead, .thead, .whead { display: none; }
       /* The name runs over the share bar's column too: only the count is
          beside it, so a short name is never cut for the bar below. */
       .vrow {
@@ -137,6 +163,18 @@
       .trow .meta { grid-area: meta; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; color: var(--text-3); }
       .trow .meta .addr { font-size: 11.5px; }
       .trow .tx { grid-area: tx; }
+      .wrow {
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-areas: "wallet vol" "meta when";
+        row-gap: 4px; padding: 11px 0; min-height: 0;
+      }
+      .wrow .wallet { grid-area: wallet; }
+      .wrow .vol { grid-area: vol; }
+      .wrow .when { grid-area: when; font-size: 12.5px; color: var(--text-3); }
+      .wrow .vault, .wrow .cnt { display: none; }
+      .wrow .meta { grid-area: meta; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; color: var(--text-3); }
+      .head-ctl .ui-seg { width: auto; }
+      .head-ctl .ui-seg button { padding: 0 9px; }
     }
   </style>
   <script defer src="/track.js"></script>
@@ -204,7 +242,13 @@
     <section class="ui-section">
       <div class="ui-head">
         <h2 id="chartTitle">Dust deposits over time</h2>
+        <div class="head-ctl">
+        <div class="ui-seg" id="measure" role="group" aria-label="Bars count">
+          <button type="button" data-m="deposits" class="on" aria-pressed="true">Deposits</button>
+          <button type="button" data-m="wallets" aria-pressed="false">Wallets</button>
+        </div>
         <button type="button" class="ui-btn mark-btn" id="markBtn" aria-pressed="false" title="A line at July 9, when Fusion vaults were listed in the Base App"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 13.5v-11M5 3h6.5l-1.75 2.5L11.5 8H5"/></svg>Base App listing</button>
+        </div>
       </div>
       <div class="ui-chart" id="chart"><div class="ui-empty">Loading…</div></div>
     </section>
@@ -214,6 +258,7 @@
         <div class="ui-seg" id="view" role="group" aria-label="Breakdown">
           <button type="button" data-v="vault" class="on">By vault</button>
           <button type="button" data-v="tx">Transactions</button>
+          <button type="button" data-v="wallet">Wallets</button>
         </div>
         <span class="period" id="period" hidden></span>
         <span class="cnt" id="cnt"></span>
@@ -238,11 +283,16 @@
         <div id="txRows"></div>
         <div id="txPager"></div>
       </div>
+      <div class="wlist" id="walletView" hidden>
+        <div class="whead"><span>Wallet</span><span>Vaults</span><span class="r">Deposits</span><span class="r">Volume</span><span class="r">Last</span></div>
+        <div id="walletRows"></div>
+        <div id="walletPager"></div>
+      </div>
     </section>
 
     <details class="ui-more">
       <summary>What is counted</summary>
-      <div>Every deposit into a Fusion vault, at its USD value when it was made, leaving out synthetic flows (wrappers and rebalances). A dust deposit is one under the chosen size; <b>Share of all deposits</b> sets them against every deposit with a USD value. A bar is a day, a week or a month; a click on one narrows the breakdown to it. Unticking a vault takes it out of the chart and the figures.</div>
+      <div>Every deposit into a Fusion vault, at its USD value when it was made, leaving out synthetic flows (wrappers and rebalances). A dust deposit is one under the chosen size; <b>Share of all deposits</b> sets them against every deposit with a USD value. A bar is a day, a week or a month. It counts the dust deposits made in it, or with <b>Wallets</b> the distinct wallets that made at least one; a click on one narrows the breakdown to it, listing its deposits or its wallets. Unticking a vault takes it out of the chart and the figures.</div>
     </details>
   </div>
 
@@ -257,7 +307,7 @@
     const BASE_BLUE = '#0052FF';
     const esc = UI.esc;
     const state = { deposits: [], totalDeposits: 0, totalByVault: {}, vaultMeta: {}, threshold: 1000, grain: 'month', sort: { key: 'count', dir: -1 },
-      excluded: new Set(), view: 'vault', period: null, zyfai: 'all', since: 0, tf: 'all', showMarker: false, vaultPage: 1, txPage: 1, txLoad: null, buckets: [] };
+      excluded: new Set(), view: 'vault', period: null, zyfai: 'all', since: 0, tf: 'all', showMarker: false, measure: 'deposits', vaultPage: 1, txPage: 1, walletPage: 1, txLoad: null, buckets: [] };
 
     // ZyfAI: in the built file every deposit already carries its mark (z).
     // Without that file the page marks them itself, as it did: ZyfAI's
@@ -318,13 +368,13 @@
     });
     const CONFIG = { responsive: true, displayModeBar: false, scrollZoom: false, doubleClick: false, showTips: false };
     function buckets(dust) {
-      const m = {}; dust.forEach((d) => { const k = bucketKey(d.timestamp); if (!m[k]) m[k] = { c: 0, u: 0 }; m[k].c++; m[k].u += d.usdValue; });
+      const m = {}; dust.forEach((d) => { const k = bucketKey(d.timestamp); if (!m[k]) m[k] = { c: 0, u: 0, w: new Set() }; m[k].c++; m[k].u += d.usdValue; if (d.owner) m[k].w.add(d.owner.toLowerCase()); });
       const keys = Object.keys(m).map(Number);
       if (!keys.length) return { list: [], capped: false };
       let min = Math.min(...keys); const max = Math.max(...keys);
       const capped = state.grain === 'day' && (max - min) > 89; if (capped) min = max - 89;
       const list = [];
-      for (let k = min; k <= max; k++) list.push({ key: k, label: periodLabel(k), c: m[k] ? m[k].c : 0, u: m[k] ? m[k].u : 0 });
+      for (let k = min; k <= max; k++) list.push({ key: k, label: periodLabel(k), c: m[k] ? m[k].c : 0, u: m[k] ? m[k].u : 0, w: m[k] ? m[k].w.size : 0 });
       return { list, capped };
     }
     async function renderChart(dust) {
@@ -333,7 +383,8 @@
       state.buckets = list;
       // The size is the title; the cadence a count beside it (the Bucket
       // filter above says it too), so the title keeps its line on a phone.
-      document.getElementById('chartTitle').innerHTML = 'Deposits under ' + fmtT(state.threshold)
+      const byWallet = state.measure === 'wallets';
+      document.getElementById('chartTitle').innerHTML = (byWallet ? 'Wallets' : 'Deposits') + ' under ' + fmtT(state.threshold)
         + '<span class="ui-count">' + (state.grain === 'day' ? 'daily' : state.grain === 'week' ? 'weekly' : 'monthly')
         + (capped ? ', <span class="m-hide">last 90 days</span><span class="m-show">90d</span>' : '') + '</span>';
       if (!list.length) {
@@ -347,7 +398,7 @@
       const dim = 'rgba(132, 41, 255, 0.35)';
       const x = list.map((b) => periodStart(b.key));
       const trace = {
-        type: 'bar', x, y: list.map((b) => b.c), customdata: list.map((b) => b.key),
+        type: 'bar', x, y: list.map((b) => (byWallet ? b.w : b.c)), customdata: list.map((b) => b.key),
         marker: { color: list.map((b) => (state.period == null || b.key === state.period ? accent : dim)), cornerradius: 4, line: { width: 0 } },
       };
       const col = { font: FusionChart.cssVar('--text-2', '#70747A'), line: FusionChart.cssVar('--line', '#E5E5E5') };
@@ -373,17 +424,19 @@
       FusionChart.glide(el, (pts) => {
         const b = list[pts[0].pointIndex != null ? pts[0].pointIndex : pts[0].pointNumber];
         if (!b) return '';
-        return '<div class="hv-when">' + esc(b.label) + '</div><div class="hv-big">' + fNum(b.c) + ' deposits</div>'
+        return '<div class="hv-when">' + esc(b.label) + '</div><div class="hv-big">'
+          + (byWallet ? fNum(b.w) + ' wallet' + (b.w === 1 ? '' : 's') : fNum(b.c) + ' deposit' + (b.c === 1 ? '' : 's')) + '</div>'
+          + (byWallet ? FusionChart.row(null, 'Deposits', fNum(b.c)) : FusionChart.row(null, 'Wallets', fNum(b.w)))
           + FusionChart.row(null, 'Volume', fUsd(b.u))
-          + '<div class="hv-when" style="margin:4px 0 0">' + (b.key === state.period ? 'tap again for every period' : 'tap to see its deposits') + '</div>';
+          + '<div class="hv-when" style="margin:4px 0 0">' + (b.key === state.period ? 'tap again for every period' : 'tap to see its ' + (state.measure === 'wallets' ? 'wallets' : 'deposits')) + '</div>';
       });
       if (!el.__click) {
         el.on('plotly_click', (ev) => {
           const p = ev.points && ev.points[0]; if (!p) return;
           const b = state.buckets[p.pointIndex != null ? p.pointIndex : p.pointNumber]; if (!b) return;
           state.period = state.period === b.key ? null : b.key;
-          if (state.period != null) state.view = 'tx';
-          state.txPage = 1; state.vaultPage = 1;
+          if (state.period != null) state.view = state.measure === 'wallets' ? 'wallet' : 'tx';
+          state.txPage = 1; state.vaultPage = 1; state.walletPage = 1;
           renderAll();
         });
         el.__click = true;
@@ -460,12 +513,56 @@
       if (state.txLoad) state.txLoad();
     }
 
+    // ---- wallets ----
+    function renderWallets(list) {
+      const m = {};
+      list.forEach((d) => {
+        if (!d.owner) return;
+        const a = d.owner.toLowerCase();
+        const w = m[a] || (m[a] = { addr: d.owner, chain: d.chain, count: 0, usd: 0, last: 0, vaults: {} });
+        w.count++; w.usd += d.usdValue;
+        if (d.timestamp > w.last) { w.last = d.timestamp; w.chain = d.chain; }
+        w.vaults[d.vault] = (w.vaults[d.vault] || 0) + 1;
+      });
+      const rows = Object.values(m).sort((a, b) => b.count - a.count || b.usd - a.usd);
+      state.wcount = fNum(rows.length) + ' wallet' + (rows.length === 1 ? '' : 's');
+      const box = document.getElementById('walletRows');
+      if (!rows.length) {
+        box.innerHTML = '<div class="empty">No wallets made a deposit under ' + fmtT(state.threshold) + (state.period != null ? ' in ' + esc(periodLabel(state.period)) : '') + ' in the selected vaults.</div>';
+        document.getElementById('walletPager').innerHTML = '';
+        return;
+      }
+      const last = Math.max(1, Math.ceil(rows.length / TX_PAGE));
+      state.walletPage = Math.min(Math.max(1, state.walletPage), last);
+      box.innerHTML = rows.slice((state.walletPage - 1) * TX_PAGE, state.walletPage * TX_PAGE).map((w) => {
+        const ex = EXPLORER[w.chain] || '', when = fWhen(w.last);
+        const vs = Object.keys(w.vaults).sort((a, b) => w.vaults[b] - w.vaults[a]);
+        const top = state.vaultMeta[vs[0]] || {}, topName = top.name || shortAddr(vs[0]);
+        const more = vs.length > 1 ? '+' + (vs.length - 1) : '';
+        const wallet = ex
+          ? `<a class="addr" href="${ex}/address/${esc(w.addr)}" target="_blank" rel="noopener" title="${esc(w.addr)}">${shortAddr(w.addr)}</a>`
+          : `<span class="addr" title="${esc(w.addr)}">${shortAddr(w.addr)}</span>`;
+        const deps = fNum(w.count) + ' deposit' + (w.count === 1 ? '' : 's');
+        return `<div class="wrow">
+          <span class="wallet">${wallet}</span>
+          <span class="vault" title="${esc(vs.map((v) => (state.vaultMeta[v] || {}).name || v).join(', '))}">${top.chain ? UI.chain(top.chain) : ''}<span class="nm">${esc(topName)}</span>${more ? `<span class="more">${more}</span>` : ''}</span>
+          <span class="r cnt">${fNum(w.count)}</span>
+          <span class="r vol">${fUsd(w.usd)}</span>
+          <span class="r when" title="${esc(when.abs)}">${when.rel}</span>
+          <span class="meta">${deps} · ${esc(topName)}${more ? ' ' + more : ''}</span>
+        </div>`;
+      }).join('');
+      document.getElementById('walletPager').innerHTML = UI.pager({ total: rows.length, page: state.walletPage, size: TX_PAGE, noun: 'wallets' });
+    }
+
     function applyView() {
-      const tx = state.view === 'tx';
-      document.getElementById('vaultView').hidden = tx;
-      document.getElementById('txView').hidden = !tx;
+      const v = state.view;
+      document.getElementById('vaultView').hidden = v !== 'vault';
+      document.getElementById('txView').hidden = v !== 'tx';
+      document.getElementById('walletView').hidden = v !== 'wallet';
       document.querySelectorAll('#view button').forEach((b) => b.classList.toggle('on', b.dataset.v === state.view));
-      document.getElementById('cnt').textContent = tx ? state.tcount : state.vcount;
+      document.querySelectorAll('#measure button').forEach((b) => { const on = b.dataset.m === state.measure; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
+      document.getElementById('cnt').textContent = v === 'tx' ? state.tcount : v === 'wallet' ? state.wcount : state.vcount;
       const p = document.getElementById('period');
       p.hidden = state.period == null;
       p.innerHTML = state.period == null ? '' : esc(periodLabel(state.period)) + '<button type="button" title="Every period" aria-label="Clear the period">✕</button>';
@@ -478,6 +575,7 @@
       const incP = inc.filter(inPeriod);
       renderFigures(incP);
       renderTx(incP);
+      renderWallets(incP);
       renderVaults(base.filter(inPeriod));
       // ZyfAI's share of what the size, vaults and period take in, whatever the ZyfAI switch says.
       const scope = state.deposits.filter((d) => d.usdValue < state.threshold && d.timestamp >= state.since && included(d.vault) && inPeriod(d));
@@ -541,8 +639,19 @@
     document.getElementById('selAll').addEventListener('click', () => { state.excluded.clear(); renderAll(); });
     document.getElementById('selNone').addEventListener('click', () => { Object.keys(state.vaultMeta).forEach((x) => state.excluded.add(x)); renderAll(); });
     document.getElementById('view').addEventListener('click', (e) => { const b = e.target.closest('button[data-v]'); if (!b) return; state.view = b.dataset.v; applyView(); if (state.view === 'tx' && state.txLoad) state.txLoad(); });
+    // What the bars count. With a period picked, the list below follows:
+    // its deposits, or its wallets.
+    document.getElementById('measure').addEventListener('click', (e) => {
+      const b = e.target.closest('button[data-m]'); if (!b || b.dataset.m === state.measure) return;
+      state.measure = b.dataset.m;
+      if (state.view === 'tx' || state.view === 'wallet') state.view = state.measure === 'wallets' ? 'wallet' : 'tx';
+      state.txPage = 1; state.walletPage = 1;
+      renderAll();
+      if (state.view === 'tx' && state.txLoad) state.txLoad();
+    });
     document.getElementById('period').addEventListener('click', (e) => { if (e.target.closest('button')) { state.period = null; renderAll(); } });
     UI.onPage(document.getElementById('vaultPager'), (n) => { state.vaultPage = n; renderVaults(dustList().filter(inPeriod)); });
+    UI.onPage(document.getElementById('walletPager'), (n) => { state.walletPage = n; renderWallets(dustList().filter((d) => included(d.vault)).filter(inPeriod)); });
     UI.onPage(document.getElementById('txPager'), (n) => { state.txPage = n; renderTx(dustList().filter((d) => included(d.vault)).filter(inPeriod)); });
     const repaint = () => { if (window.Plotly && document.getElementById('chart').data) renderChart(dustList().filter((d) => included(d.vault))); };
     window.addEventListener('fusion:theme', repaint);
