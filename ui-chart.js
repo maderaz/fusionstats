@@ -612,6 +612,29 @@
     };
     gd.addEventListener('pointerdown', follow);
     gd.addEventListener('pointermove', follow);
+    // A tap is a click. The touch events stop here (below), so Plotly sees a
+    // tap only through the mouse events a browser may send after it, and
+    // iOS sends none when the tap changed the page (the bubble appearing).
+    // So a finger lifted where it went down, on the plot, reports
+    // plotly_click on the point the hover holds, as a mouse's click does;
+    // the mouse events that may still follow it are dropped, so it counts once.
+    let down = null, tapped = 0;
+    gd.addEventListener('pointerdown', (e) => { down = e.pointerType === 'touch' ? { x: e.clientX, y: e.clientY } : null; });
+    gd.addEventListener('pointercancel', () => { down = null; });
+    gd.addEventListener('pointerup', (e) => {
+      const d = down; down = null;
+      if (!d || e.pointerType !== 'touch' || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 10) return;
+      const drag = gd.querySelector('.nsewdrag'), pts = gd._hoverdata;
+      if (!drag || !pts || !pts.length || !gd.emit) return;
+      const r = drag.getBoundingClientRect();
+      if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) return;
+      tapped = Date.now();
+      gd.emit('plotly_click', { points: pts, event: e });
+    });
+    const late = (e) => {
+      if (Date.now() - tapped < 800 && e.target && e.target.closest && e.target.closest('.nsewdrag')) e.stopPropagation();
+    };
+    for (const t of ['mousedown', 'mouseup', 'click']) gd.addEventListener(t, late, { capture: true });
     // Plotly's own touch handling would take the finger for a drag and drop
     // the hover: the touch stops at the chart, the pointer events above do
     // the work.
