@@ -39,6 +39,11 @@
       { href: '/monitor',               label: 'Monitor',        icon: 'monitor' },
       { href: '/spark',                 label: 'Spark',          icon: 'spark' },
     ] },
+    // A page per curator, made for their own comms: what their vaults hold
+    // and draw, each chart ready to download.
+    { label: 'Curator Area', pages: [
+      { href: '/curators/tau',          label: 'TAU Labs',       icon: 'tau' },
+    ] },
     // Concepts: pages drawn to try an idea, not part of the stats.
     // end: drawn at the foot of the side menu, just above the theme switch.
     { label: 'Demo', end: true, pages: [
@@ -96,6 +101,8 @@
     // A treasury: its pediment, columns and floor.
     dao: '<path class="a" d="M2 6.25L8 2.5l6 3.75z"/><path d="M4 8.5v3.5M8 8.5v3.5M12 8.5v3.5M2.25 14h11.5"/>',
     // The one who runs the vault, and the fee they keep.
+    // Tau's letter, its tail the accent.
+    tau: '<path d="M2.75 4.25h10.5"/><path class="a" d="M7.75 4.25v7.5c0 1.1.75 1.75 1.75 1.75h1.25"/>',
     curator: '<circle cx="6" cy="4.75" r="2.25"/><path d="M1.75 13.75c.45-2.6 2.1-4 4.25-4 .9 0 1.7.24 2.4.7"/><circle class="a" cx="11.75" cy="11" r="2.75"/><path class="a" d="M11.75 9.9v2.2"/>',
     // Aave's mark (icons/aave logo eyes.svg), its eyes the accent.
     aave: '<g transform="matrix(.0471 0 0 .0471 .75 4.2)"><path class="f" d="M153.878 0C68.885 0-.022 70.22 0 156.814h39.31c0-64.895 50.888-117.51 114.568-117.51s114.567 52.615 114.567 117.51h39.311C307.77 70.22 238.863 0 153.878 0z"/>'

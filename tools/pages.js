@@ -41,6 +41,8 @@ const PAGES = [
     description: 'Each Fusion vault\'s share price over a window, and how the rate it earned compares with the rate the IPOR app shows, the widest gaps first.' },
   { path: '/spark', file: 'spark/index.html', name: 'Spark', card: 'spark',
     description: 'The IPOR stETH vault\'s looping position on SparkLend\'s wstETH market, read live: supplied, borrowed, health factor, leverage, and its rank among the market\'s suppliers.' },
+  { path: '/curators/tau', file: 'curators/tau/index.html', name: 'TAU Labs', card: 'curator-tau',
+    description: 'Every Fusion vault TAU Labs curates, together: TVL, total value managed, depositors, holders and flows, each chart ready to download.' },
   { path: '/demo/homepage', file: 'demo/homepage/index.html', name: 'Homepage', card: 'demo-homepage', demo: true,
     title: 'Fusion • Vault infrastructure for institutional-grade yield', kicker: 'Onchain vault infrastructure', head: 'Vaults built for|institutional-grade yield.',
     description: 'Deploy, curate and allocate to onchain vaults: transparent by design, live on six networks, and used by curators, custodians and ETP issuers.' },

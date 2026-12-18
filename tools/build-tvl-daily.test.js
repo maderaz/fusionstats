@@ -37,6 +37,19 @@ test('a vault not snapshotted yet is held flat at its API value across the windo
   assert.deepStrictEqual(s.perChain.ethereum.map(p => p.tvl), [50, 50, 50, 50]);
 });
 
+test('keeps a young vault\'s fast growth, and still drops a lone spike', () => {
+  const pts = [];
+  for (let d = 0; d < 15; d++) pts.push({ day: D + d, tvlUsd: 93 });
+  for (let d = 15; d < 20; d++) pts.push({ day: D + d, tvlUsd: 2e6 + d * 5e5 });   // $93 to $11.5M in days
+  pts.push({ day: D + 16, tvlUsd: 9e8 });                                         // and one stray glitch
+  pts.push({ day: D + 5, tvlUsd: 4e6 });                                          // and one before the growth
+  const m = TvlSeries.vaultDailySnapshots({ snapshots: pts });
+  assert.strictEqual(m.get(D + 19), 2e6 + 19 * 5e5);
+  assert.strictEqual(m.get(D + 15), 2e6 + 15 * 5e5);
+  assert.strictEqual(m.get(D + 16), 2e6 + 16 * 5e5);
+  assert.strictEqual(m.get(D + 5), 93);
+});
+
 test('pack and unpack give back exactly what buildSeries made', () => {
   const series = TvlSeries.buildSeries({ vaults: ipor.vaults, snapshots: snapshots.vaults, anchorTs: Date.parse(ipor.updatedAt) / 1000 });
   assert.deepStrictEqual(TvlSeries.unpack(TvlSeries.pack(series)), series);
