@@ -50,6 +50,15 @@ test('keeps a young vault\'s fast growth, and still drops a lone spike', () => {
   assert.strictEqual(m.get(D + 5), 93);
 });
 
+test('drops a glitch that lasts a week, when the vault holds little now', () => {
+  const pts = [];
+  for (let d = 0; d < 40; d++) pts.push({ day: D + d, tvlUsd: 5000 });
+  for (let d = 10; d < 17; d++) pts[d] = { day: D + d, tvlUsd: 1e9 };            // Tanken WETH: ~$1B for a week
+  const m = TvlSeries.vaultDailySnapshots({ snapshots: pts });
+  for (let d = 10; d < 17; d++) assert.ok(!m.has(D + d), 'day ' + d + ' kept');
+  assert.strictEqual(m.get(D + 30), 5000);
+});
+
 test('pack and unpack give back exactly what buildSeries made', () => {
   const series = TvlSeries.buildSeries({ vaults: ipor.vaults, snapshots: snapshots.vaults, anchorTs: Date.parse(ipor.updatedAt) / 1000 });
   assert.deepStrictEqual(TvlSeries.unpack(TvlSeries.pack(series)), series);

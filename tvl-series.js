@@ -21,11 +21,11 @@
   // Sanity bounds for a snapshot's tvlUsd. HARD_CAP catches catastrophic
   // decimals/price parse errors (a vault cached with the wrong decimals can
   // read 1e9–1e12). On top of that, per vault we reject points above 50× the
-  // non-zero median of both the vault's readings in the WINDOW_DAYS before
-  // and those in the WINDOW_DAYS after —
-  // this kills decimals glitches (e.g. a stray $1.1B "Tanken WETH" point among
-  // readings of ~$0) while preserving genuine highs (e.g. Reservoir ETH Yield
-  // really held ~$16M for weeks) and a young vault's fast growth.
+  // vault's own non-zero median — this kills decimals glitches (e.g. a stray
+  // $1.1B "Tanken WETH" point whose median is ~$0) while preserving genuine
+  // historical highs (e.g. Reservoir ETH Yield really held ~$16M for weeks) —
+  // unless the point's neighbours and the vault's present bear it out (a
+  // young vault's fast growth): vaultDailySnapshots.
   const HARD_CAP = 2e9;
   const WINDOW_DAYS = 7;
   // Days-since-epoch floor for a believable data point (2021-01-01).
@@ -52,18 +52,25 @@
       // data, not history.
       .filter(s => s.day >= MIN_VALID_DAY);
     if (!pts.length) return null;
-    // Each point against its own neighbours, not the vault's whole life: a
-    // young vault that grows from $100 to $6M in a week has an all-time
-    // median of $100, and a cap on that threw away every real reading over
-    // $1M. A glitch stands alone, above the week before it and the week after
-    // it; a real jump stays, so the week after it reads as high.
+    // Two checks. The vault's whole life: a point above 50× its all-time
+    // non-zero median is suspect. That alone dropped a young vault's real
+    // growth (from $100 to $6M in a week the median is still $100), so a
+    // suspect point is kept when its neighbours bear it out (not far above
+    // both the week before it and the week after) and the vault still holds
+    // that kind of money now (within 50× of its last three days). A glitch run
+    // that lasts days (Tanken WETH read ~$1B for a week, then ~$0) fails the
+    // last test.
     pts.sort((a, b) => a.day - b.day);
+    const cap = Math.max(median(pts.map(p => p.tvl).filter(x => x > 0)) * 50, 1e6);
+    const lastDay = pts[pts.length - 1].day;
+    const recent = median(pts.filter(p => lastDay - p.day < 3 && p.tvl > 0).map(p => p.tvl));
     const kept = pts.filter((p, i) => {
+      if (p.tvl <= cap) return true;
+      if (p.tvl > Math.max(recent * 50, 1e6)) return false;
       const before = [], after = [];
       for (let j = i - 1; j >= 0 && p.day - pts[j].day <= WINDOW_DAYS; j--) if (pts[j].tvl > 0) before.push(pts[j].tvl);
       for (let j = i + 1; j < pts.length && pts[j].day - p.day <= WINDOW_DAYS; j++) if (pts[j].tvl > 0) after.push(pts[j].tvl);
-      const ref = Math.max(median(before), median(after));
-      return p.tvl <= Math.max(ref * 50, 1e6);
+      return p.tvl <= Math.max(Math.max(median(before), median(after)) * 50, 1e6);
     });
     if (!kept.length) return null;
     const byDay = new Map();
